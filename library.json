@@ -1,4 +1,26 @@
 {
   "name": "TimLib",
-  "version": "1.0.0"
+  "version": "1.1.0",
+  "description": "Timer library with different types of timers: On delay timer, Off delay timer, Pulse timer, Pauseable timer, Interval timer, Lap timer, Cycle timer, Stop watch.",
+  "keywords": "timer, delay, interval, pulse, stopwatch, millis",
+  "authors": {
+    "name": "Lode Van Dyck",
+    "maintainer": true
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Lodevd/TimLib.git"
+  },
+  "homepage": "https://github.com/Lodevd/TimLib",
+  "license": "GPL-3.0-or-later",
+  "frameworks": "arduino",
+  "platforms": "*",
+  "headers": "TimLib.h",
+  "export": {
+    "exclude": [
+      ".github",
+      ".vscode",
+      "platformio.ini"
+    ]
+  }
 }

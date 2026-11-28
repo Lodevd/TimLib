@@ -7,6 +7,7 @@
  The timer can be restarted and stoped. 
 
  Connect a button between the 'BUTTON_PIN' and GND. 
+ The button is debounced, see the 01_DebounceTimer example.
 
  Created  4 Jan 2026
  by Lode Van Dyck
@@ -14,9 +15,12 @@
 
 #include <TimLib.h>
 
-#define BUTTON_PIN PIN2    // Change this to the pin you will be using. 
+#define BUTTON_PIN 2       // Change this to the pin you will be using. 
 
 bool previousButtonPushed; 
+// Debounce timer for the button. (see the 01_DebounceTimer example)
+OnDelayTimer debounce(30);
+
 bool buttonPushed();
 
 // Create an instance of a stop watch timer.
@@ -40,7 +44,6 @@ void loop() {
 
   if(previousButtonPushed & !bp){
     // Negative edge, print elapsed time since start.
-    // Because there is no button debounse handeling there might be more prints then you expect.
     Serial.println(sw.watch());
     
   }
@@ -56,5 +59,7 @@ void loop() {
 
 bool buttonPushed(){
     // When the button is pushed the pin is pulled to the GND and has value FALSE.
-    return !digitalRead(BUTTON_PIN);
+    // The debounce timer filters out the contact bounce of the button. (see the 01_DebounceTimer example)
+    // Call this function only once per loop, the debounce timer needs to run on every loop.
+    return debounce.run(!digitalRead(BUTTON_PIN));
 }

@@ -1,21 +1,17 @@
 /* Copyright 2026 Lode Van Dyck
  *
- * Permission is hereby granted, free of charge, to any person obtaining a copy of this
- * software and associated documentation files (the "Software"), to deal in the Software
- * without restriction, including without limitation the rights to use, copy, modify,
- * merge, publish, distribute, sublicense, and/or sell copies of the Software, and to
- * permit persons to whom the Software is furnished to do so, subject to the following
- * conditions:
+ * This file is part of TimLib.
  *
- * The above copyright notice and this permission notice shall be included in all
- * copies or substantial portions of the Software.
+ * TimLib is free software: you can redistribute it and/or modify it under the terms
+ * of the GNU General Public License as published by the Free Software Foundation,
+ * either version 3 of the License, or (at your option) any later version.
  *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
- * PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
- * HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
- * OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
- * SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ * TimLib is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
+ * without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR
+ * PURPOSE. See the GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License along with TimLib.
+ * If not, see <https://www.gnu.org/licenses/>.
  */
 
 #include "TimLib.h"
@@ -32,12 +28,18 @@ void TimerMs::ready(){
   }
 }
 
-// constructor resets time
-TimerMs::TimerMs () { 
-  stop();
-};
+// Go to ready state once the elapsed time reached the setpoint.
+// millis() is read only once (ready() would read it a second time).
+void TimerMs::readyAfter(uint32_t setpoint_ms){
+  uint32_t et = elapsedTime();
+  // elapsedTime() can switch the state to overflow, so check running after it.
+  if(et >= setpoint_ms && _state == tmrState::running){
+    timeRef = et;
+    _state = tmrState::ready;
+  }
+}
 
-// calculate the elapsed time and check for overflow. 
+// calculate the elapsed time and check for overflow.
 uint32_t TimerMs::elapsedTime(){
   
   if(_state == tmrState::running){
@@ -108,99 +110,44 @@ void TimerMs::restart(){
   _state = tmrState::running;
 }
 
-//return the timer state
-tmrState TimerMs::state (){
-  return _state;
-}
-
 // ********************************
 // OnDelayTimer
 // ********************************
 
-OnDelayTimer::OnDelayTimer() : TimerMs(){
-  
-}
-
-OnDelayTimer::OnDelayTimer(uint32_t delayTime_ms) : OnDelayTimer(){
-  this->delayTime_ms = delayTime_ms;
-}
-
 bool OnDelayTimer::run(bool trigger){
   if(trigger){
     start();  //this only starts the timer when it is not already running. 
-    if(elapsedTime() >= delayTime_ms){
-      ready();  //Stop the timer from running, go to ready state
-    }
+    readyAfter(delayTime_ms);  //Go to ready state once the time has passed.
   }else{
     stop(); //Stop the timer from running, go to idle state
   }
   return (state() == tmrState::ready);
 }
 
-bool OnDelayTimer::run(bool trigger, uint32_t delayTime_ms){
-  this->delayTime_ms = delayTime_ms;
-  return this->run(trigger);
-}
-
-void OnDelayTimer::restart(){
-  TimerMs::restart(); 
-}
-
 // ********************************
 // OffDelayTimer
 // ********************************
 
-OffDelayTimer::OffDelayTimer() : TimerMs(){
-  // To prevent the timer from starting on program startup the timer is put imediatly in ready state.
-  restart();
-  ready();
-}
-
-OffDelayTimer::OffDelayTimer(uint32_t delayTime_ms) : OffDelayTimer(){
-  this->delayTime_ms = delayTime_ms;
-}
-
 bool OffDelayTimer::run(bool trigger){
   if(!trigger){
     start();  //this only starts the timer when it is not already running. 
-    if(elapsedTime() >= delayTime_ms){
-      ready();
-    }
+    readyAfter(delayTime_ms);  //Go to ready state once the time has passed.
   }else{
     stop(); //Stop the timer from running, go to idle state
   }
   return trigger | (state() == tmrState::running);
 }
 
-bool OffDelayTimer::run(bool trigger, uint32_t delayTime_ms){
-  this->delayTime_ms = delayTime_ms;
-  return this->run(trigger);
-}
-
-void OffDelayTimer::stop(){
-  TimerMs::stop();
-}
-
 // ********************************
 // PulseTimer
 // ********************************
-
-PulseTimer::PulseTimer() : TimerMs(){
-  
-}
-
-PulseTimer::PulseTimer(uint32_t pulseTime_ms) : PulseTimer(){
-  this->pulseTime_ms = pulseTime_ms;
-}
 
 bool PulseTimer::run(bool trigger){
   if(trigger){
     start();  //this only starts the timer when it is not already running. 
   }
 
-  if(elapsedTime() >= pulseTime_ms){
-    ready();  //Stop the timer from running, go to idle state
-  }
+  readyAfter(pulseTime_ms);  //Go to ready state once the time has passed.
 
   //stop the timer 
   if (!trigger & (state() == tmrState::ready)){
@@ -210,59 +157,23 @@ bool PulseTimer::run(bool trigger){
   return (state() == tmrState::running);
 }
 
-bool PulseTimer::run(bool trigger, uint32_t pulseTime_ms){
-  this->pulseTime_ms = pulseTime_ms;
-  return this->run(trigger);
-}
-
-void PulseTimer::stop(){
-  TimerMs::stop();
-}
-
 // ********************************
 // PauseTimer
 // ********************************
 
-PauseTimer::PauseTimer() : TimerMs(){
-  
-}
-
-PauseTimer::PauseTimer(uint32_t setpointTime_ms) : PauseTimer(){
-  this->setpointTime_ms = setpointTime_ms;
-}
-
 bool PauseTimer::run(bool trigger){
   if(trigger){
     start();  //this only starts the timer when it is not already running. 
-    if(elapsedTime() >= setpointTime_ms){
-      ready();  //Stop the timer from running, go to ready state
-    }
+    readyAfter(setpointTime_ms);  //Go to ready state once the time has passed.
   }else{
     pause(); //Pause the timer from running
   }
   return (state() == tmrState::ready);
 }
 
-bool PauseTimer::run(bool trigger, uint32_t setpointTime_ms){
-  this->setpointTime_ms = setpointTime_ms;
-  return this->run(trigger);
-}
-
-void PauseTimer::reset(){
-  stop();
-}
-
 // ********************************
 // IntervalTimer
 // ********************************
-
-IntervalTimer::IntervalTimer() : TimerMs(){
-  
-}
-
-IntervalTimer::IntervalTimer(uint32_t intervalTime_ms) : IntervalTimer(){
-  this->intervalTime_ms = intervalTime_ms;
-}
 
 bool IntervalTimer::run(bool trigger){
   if(trigger){
@@ -278,22 +189,9 @@ bool IntervalTimer::run(bool trigger){
   return false;
 }
 
-bool IntervalTimer::run(bool trigger, uint32_t intervalTime_ms){
-  this->intervalTime_ms = intervalTime_ms;
-  return this->run(trigger);
-}
-
-bool IntervalTimer::run(){
-  return run(true);
-}
-
 // ********************************
 // LapTimer
 // ********************************
-
-LapTimer::LapTimer() : TimerMs(){
-  
-}
 
 uint32_t LapTimer::lap(){
   if(state() == tmrState::running){
@@ -302,8 +200,9 @@ uint32_t LapTimer::lap(){
     timeRef += et;
     return et;
   }else{
-    //first function call.
-    start();
+    //first function call, or recovering from overflow.
+    //restart() (not start()) so an overflowed timer runs again instead of returning 0 forever.
+    restart();
     return 0;
   }
 }
@@ -311,10 +210,6 @@ uint32_t LapTimer::lap(){
 // ********************************
 // CycleTimer
 // ********************************
-
-CycleTimer::CycleTimer(){
-  reset();
-}
 
 void CycleTimer::reset(){         //reset the timer
     max = 0;
@@ -331,33 +226,9 @@ void CycleTimer::cycleTriger(){   //call this at the start of each cycle.
 
 }
 
-uint32_t CycleTimer::maxTime(){
-  return max;
-}
-
-uint32_t CycleTimer::lastTime(){
-  return last;
-}
-
 // ********************************
 // StopWatch
 // ********************************
-
-StopWatch::StopWatch() : TimerMs(){
-  
-}
-
-void StopWatch::start(){
-  TimerMs::start();
-}
-
-void StopWatch::restart(){
-  TimerMs::restart();
-}
-
-void StopWatch::stop(){
-  TimerMs::stop();
-}
 
 uint32_t StopWatch::watch(){
   if(state() == tmrState::running){
