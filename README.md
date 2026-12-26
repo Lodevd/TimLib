@@ -289,13 +289,8 @@ void loop() {
 
 ## License ##
 
-TimLib is free software: you can redistribute it and/or modify it under the terms
-of the GNU General Public License as published by the Free Software Foundation,
-either version 3 of the License, or (at your option) any later version.
+TimLib is open source under the [Apache License 2.0](LICENSE): you may use, change, share and sell it, also as part of
+a closed product. Keep the licence with it, and state which files you changed.
 
-TimLib is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
-without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR
-PURPOSE. See the GNU General Public License for more details.
-
-You should have received a copy of the GNU General Public License along with TimLib
-(see the [LICENSE](LICENSE) file). If not, see <https://www.gnu.org/licenses/>.
+It is provided "as is", without warranty of any kind; see sections 7 and 8 of the licence.
+Versions up to 1.1.0 were released under the GNU General Public License 3.0 or later.
